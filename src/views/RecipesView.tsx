@@ -90,7 +90,7 @@ export default function RecipesView() {
         ))}
       </div>
 
-      <div className="toolbar">
+      <div className="toolbar toolbar-scroll">
         <MealFilter value={meal} onChange={setMeal} />
         <select value={course} onChange={(e) => setCourse(e.target.value as Course | 'todos')} aria-label="Tipo de plato">
           <option value="todos">Todos los platos</option>

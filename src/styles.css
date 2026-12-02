@@ -505,7 +505,7 @@ a:focus-visible {
 
 /* En el móvil los filtros de Recetas van en una sola fila que se desliza */
 @media (max-width: 720px) {
-  .toolbar {
+  .toolbar-scroll {
     flex-wrap: nowrap;
     margin: 12px -16px 20px;
     padding: 0 16px;
@@ -513,11 +513,11 @@ a:focus-visible {
     scrollbar-width: none;
   }
 
-  .toolbar::-webkit-scrollbar {
+  .toolbar-scroll::-webkit-scrollbar {
     display: none;
   }
 
-  .toolbar > * {
+  .toolbar-scroll > * {
     flex: none;
   }
 }
@@ -1500,10 +1500,13 @@ a:focus-visible {
   transition: background-color var(--motion-hover);
 }
 
+/* Nombres largos en dos líneas antes de cortarse (en el ordenador las columnas son estrechas) */
 .dish-select span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 @media (hover: hover) {

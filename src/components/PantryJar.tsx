@@ -145,7 +145,11 @@ export default function PantryJar({ items }: { items: PantryItem[] }) {
       frame.current = requestAnimationFrame(tick);
     };
 
-    return () => cancelAnimationFrame(frame.current);
+    return () => {
+      cancelAnimationFrame(frame.current);
+      // Si no, al volver a montarse creería que el bucle sigue en marcha y las comidas no caerían nunca
+      frame.current = 0;
+    };
   }, []);
 
   // Medimos el bote y lo ajustamos al número de comidas

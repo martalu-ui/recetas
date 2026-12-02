@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useData } from '../data';
 import { addDays, shortDate, startOfWeek, toISODate, weekDays, weekdayName } from '../lib/dates';
 import { pickRandom } from '../lib/match';
@@ -26,25 +26,33 @@ export default function WeekView() {
   const [monday, setMonday] = useState(() => startOfWeek(new Date()));
   const [plan, setPlan] = useState<Map<string, string>>(new Map());
   const [error, setError] = useState<string | null>(null);
+  const [confirmClear, setConfirmClear] = useState(false);
 
   const days = useMemo(() => weekDays(monday), [monday]);
   const from = toISODate(days[0]);
   const to = toISODate(days[6]);
   const today = toISODate(new Date());
 
+  // Al cambiar de semana rápido, una respuesta antigua no debe pisar la de la semana que se ve
+  const latest = useRef(0);
   const loadPlan = useCallback(async () => {
+    const call = ++latest.current;
     try {
       const entries = await store.listPlan(from, to);
+      if (call !== latest.current) return;
       setPlan(new Map(entries.map((e) => [slotKey(e.day, e.slot, e.position), e.value])));
       setError(null);
     } catch (e) {
-      setError((e as Error).message);
+      if (call === latest.current) setError((e as Error).message);
     }
   }, [from, to]);
 
   useEffect(() => {
     loadPlan();
   }, [loadPlan, recipes]);
+
+  // La pregunta de «¿Vaciar el menú?» es de la semana en la que se hizo
+  useEffect(() => setConfirmClear(false), [from]);
 
   /** Marcar un plato de hoy o de días pasados como hecho (o desmarcarlo) */
   function cookProps(day: string, slot: MealType) {
@@ -158,13 +166,14 @@ export default function WeekView() {
     }
   }
 
-  const [confirmClear, setConfirmClear] = useState(false);
   async function clearWeek() {
     setConfirmClear(false);
-    for (const key of [...plan.keys()]) {
-      const [day, slot, position] = key.split('|');
-      await assign(day, slot as MealType, Number(position) as PlanPosition, null);
-    }
+    await Promise.all(
+      [...plan.keys()].map((key) => {
+        const [day, slot, position] = key.split('|');
+        return assign(day, slot as MealType, Number(position) as PlanPosition, null);
+      }),
+    );
   }
 
   if (loading) return <p className="muted">Cargando…</p>;
@@ -326,7 +335,7 @@ function Dish(props: {
     <div className="dish">
       <div className="slot-controls">
         <button
-          className={['dish-select', special && 'special', !value && 'empty'].filter(Boolean).join(' ')}
+          className={['dish-select', special && 'special', !special && !recipe && 'empty'].filter(Boolean).join(' ')}
           onClick={() => setPicking(true)}
           aria-label={`${label}: ${dishLabel(value, recipe, position)}`}
           aria-haspopup="dialog"
